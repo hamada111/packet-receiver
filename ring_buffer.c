@@ -50,6 +50,60 @@ bool packet_check(const uint8_t *pkt, size_t size)
     return calc_sum == pkt[size - 1];
 }
 
+#define PACKET_HEADER 0xAAU
+#define PACKET_MAX (255U + PACKET_OVERHEAD)   /* LENが最大のときの全体のバイト数 */
+
+/* 今、何を待っているか */
+typedef enum {
+    RX_WAIT_HEADER,         /* 先頭の0xAA待ち */
+    RX_WAIT_LEN,            /* LEN待ち */
+    RX_WAIT_BODY            /* DATAとSUM待ち */
+} RxState;
+
+typedef struct {
+    RxState state;
+    uint8_t buf[PACKET_MAX];    /* 組み立て中のパケット */
+    size_t pos;                 /* 次に書く位置（＝ためたバイト数） */
+} PacketRx;
+
+/* 1バイト受け取る。正しいパケットが完成したときだけ true */
+bool packet_rx_feed(PacketRx *rx, uint8_t byte)
+{
+    if (rx == NULL) { return false; }
+
+    switch (rx->state) {
+    case RX_WAIT_HEADER:
+        /* (1) byteがPACKET_HEADERなら、bufの先頭に入れてposを1にし、LEN待ちへ。
+               違えば何もしない */
+        if (byte == PACKET_HEADER) {
+            rx->buf[0] = byte;
+            rx->pos = 1;
+            rx->state = RX_WAIT_LEN;
+        }
+        break;
+
+    case RX_WAIT_LEN:
+        /* (2) byteをbufに入れてposを進め、DATAとSUM待ちへ */
+        rx->buf[rx->pos] = byte;
+        rx->pos++;
+        rx->state = RX_WAIT_BODY;
+        break;
+
+    case RX_WAIT_BODY:
+        /* (3) byteをbufに入れてposを進める */
+        rx->buf[rx->pos] = byte;
+        rx->pos++;
+        /* (4) 全部そろったら、先頭待ちに戻して、packet_checkの結果を返す */
+        if (rx->buf[1] == rx->pos - PACKET_OVERHEAD) {
+            rx->state = RX_WAIT_HEADER;
+
+            return packet_check(rx->buf, rx->pos);
+        }
+        break;
+    }
+    return false;
+}
+
 int main(void)
 {
     RingBuf rb = {0};
@@ -79,5 +133,26 @@ int main(void)
     printf("5: %d (1) DATAなし\n", packet_check(p5, sizeof(p5)));
     printf("6: %d (0) 短すぎる\n", packet_check(p1, 1));
     printf("7: %d (0) NULL\n", packet_check(NULL, 0));
+
+    const uint8_t stream[] = {
+        0x00, 0x55,                             /* ゴミ */
+        0xAA, 0x03, 0x10, 0x20, 0x30, 0x63,     /* 正常 LEN=3 */
+        0xAA, 0x03, 0x10, 0x20, 0x30, 0x64,     /* SUMが違う */
+        0xAA, 0x02, 0xFF, 0x10, 0x11,           /* 正常 LEN=2 */
+        0xAA, 0x00, 0x00,                       /* 正常 LEN=0 */
+        0xAA, 0x01, 0xAA, 0xAB                  /* 正常 LEN=1、DATAが0xAA */
+    };
+    PacketRx rx = {0};
+    int received = 0;
+
+    for (size_t i = 0; i < sizeof(stream); i++) {
+        uint8_t byte = 0;
+        rb_push(&rb, stream[i]);
+        if (rb_pop(&rb, &byte) && packet_rx_feed(&rx, byte)) {
+            received++;
+            printf("受信: LEN=%u\n", rx.buf[1]);
+        }
+    }
+    printf("received=%d (4)\n", received);
     return 0;
 }
