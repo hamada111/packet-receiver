@@ -53,3 +53,8 @@ dkms.conf
 
 # debug information files
 *.dwo
+
+CLAUDE.local.md
+
+# build output
+/ring_buffer
