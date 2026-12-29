@@ -24,25 +24,24 @@ static void test_ring_buffer(void)
     RingBuf rb = {0};
     uint8_t d = 0;
 
-    /* お手本：最初は空なので、読み出しは失敗する */
+    /* 最初は空なので、読み出しは失敗する */
     CHECK(rb_pop(&rb, &d) == false);
 
-    /* お手本：RB_SIZE個までは書き込める */
+    /* RB_SIZE個までは書き込める */
     for (uint8_t i = 1; i <= RB_SIZE; i++) {
         CHECK(rb_push(&rb, i) == true);
     }
 
-    /* (1) 満杯なので、もう1個書き込むと失敗する */
+    /* 満杯なので、もう1個書き込むと失敗する */
     CHECK(rb_push(&rb, 17) == false);
 
     /* 入れた順に読み出せる */
     for (uint8_t i = 1; i <= RB_SIZE; i++) {
-        /* (2) 読み出しが成功すること、dがiと同じことを、CHECK 2つで調べる */
         CHECK(rb_pop(&rb, &d) == true);
         CHECK(d == i);
     }
 
-    /* (3) 全部読み出したので、もう1回読み出すと失敗する */
+    /* 全部読み出したので、もう1回読み出すと失敗する */
     CHECK(rb_pop(&rb, &d) == false);
 }
 
@@ -54,10 +53,8 @@ static void test_packet_check(void)
     const uint8_t p4[] = {0xAA, 0x05, 0x10, 0x20, 0x30, 0x63};  /* LENが大きすぎる */
     const uint8_t p5[] = {0xAA, 0x00, 0x00};                    /* 正常、DATAなし */
 
-    /* お手本 */
     CHECK(packet_check(p1, sizeof(p1)) == true);
 
-    /* (4) p2からp5までと、短すぎる場合（p1でsizeが1）、NULLの場合の6つ */
     CHECK(packet_check(p2, sizeof(p2)) == true);
     CHECK(packet_check(p3, sizeof(p3)) == false);
     CHECK(packet_check(p4, sizeof(p4)) == false);
@@ -87,7 +84,7 @@ static void test_packet_rx_feed(void)
         }
     }
 
-    /* (5) 正しいパケットの数だけ受信できている */
+    /* 正しいパケットの数だけ受信できている */
     CHECK(received == 4);
 }
 
@@ -99,6 +96,6 @@ int main(void)
 
     printf("%d件中 %d件 失敗\n", total, failed);
 
-    /* (6) 失敗が0件なら0、1件でもあれば1を返すように直す */
+    /* 失敗が0件なら0、1件でもあれば1を返す */
     return failed == 0 ? 0 : 1;
 }

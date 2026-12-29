@@ -18,10 +18,10 @@ bool rb_push(RingBuf *rb, uint8_t data)
 bool rb_pop(RingBuf *rb, uint8_t *data)
 {
     if (rb == NULL || data == NULL) { return false; }
-    if (rb->count == 0) { return false; }              /* (1) 空なら失敗 */
+    if (rb->count == 0) { return false; }   /* 空なら失敗 */
 
-    *data = rb->buf[rb->tail];                    /* (2) 渡す先  (3) 読む位置 */
-    rb->tail = (rb->tail + 1) % RB_SIZE;                         /* (4) 次の位置へ進める */
-    rb->count = rb->count - 1;                        /* (5) 個数を更新 */
+    *data = rb->buf[rb->tail];
+    rb->tail = (rb->tail + 1) % RB_SIZE;
+    rb->count = rb->count - 1;
     return true;
 }
