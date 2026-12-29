@@ -59,3 +59,4 @@ CLAUDE.local.md
 # build output
 /ring_buffer
 /packet_receiver
+/test_runner
