@@ -1,5 +1,7 @@
 # packet-receiver
 
+![test](https://github.com/hamada111/packet-receiver/actions/workflows/test.yml/badge.svg)
+
 1バイトずつ届くデータに対してチェックサムで確認し、壊れたものを捨てて正しいものだけを取り出すC言語のライブラリです。
 
 ## 特徴
@@ -83,7 +85,6 @@ void process(void)
 
 - パケット処理をリングバッファに依存させない構造にし、保守性を向上。リングバッファを修正したとしても、パケット処理に影響がでないようにした。
 - 受信処理は1バイトごとに呼び出されるため、どこまで受信したかを状態(先頭待ち、LEN待ち、DATAとSUM待ち)として覚えている。
-- 
 
 ## 制限
 
